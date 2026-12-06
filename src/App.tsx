@@ -3,28 +3,37 @@ import { useEffect } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { flightPath, flights, flightTitle } from './data/flights'
 import type { Flight } from './data/types'
-import { DemoOptions, useDemoOptions } from './DemoOptions'
+import {
+  DemoOptions,
+  isNight,
+  useDemoOptions,
+  useSystemDark,
+} from './DemoOptions'
 import { FlightPlayer } from './lib/FlightPlayer'
 import { Mockup } from './Mockup'
 
 /**
  * The demo site: the player for the flight in the address, sized to fit the window, with
- * options for the compact variant, a cabin photo around it, and night mode, and a footer
+ * options for the compact variant, a cabin photo around it, and night or day (whichever
+ * the device's mode is not), and a footer
  * with the author. ?no-footer=1 leaves the footer out, for embeds.
  */
 function App({ flight }: { flight: Flight }) {
   const navigate = useNavigate()
   const { search } = useLocation()
   const [options, setOption] = useDemoOptions()
-  const { mockup, night } = options
+  const { mockup } = options
+  const night = isNight(options, useSystemDark())
   const variant = options.compact ? 'compact' : 'map'
   const [params] = useSearchParams()
   const footer = params.get('no-footer') !== '1'
 
-  // The page is dark at night too: <body> has the theme's colours
+  // The page follows the scene: <body> has the theme's colours
   useEffect(() => {
-    if (night) document.body.dataset.theme = 'dark'
-    else delete document.body.dataset.theme
+    document.body.dataset.theme = night ? 'dark' : 'light'
+    return () => {
+      delete document.body.dataset.theme
+    }
   }, [night])
 
   return (
@@ -36,7 +45,7 @@ function App({ flight }: { flight: Flight }) {
         // Another flight, the same options
         onSelectFlight={(f) => navigate({ pathname: flightPath(f), search })}
         variant={variant}
-        theme={night ? 'dark' : undefined}
+        theme={night ? 'dark' : 'light'}
         toolbar={<DemoOptions options={options} onChange={setOption} />}
         frame={
           mockup
